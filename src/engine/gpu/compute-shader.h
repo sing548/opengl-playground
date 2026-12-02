@@ -2,19 +2,34 @@
 
 #include "shader-base.h"
 
+#include <vector>
+
 class ComputeShader : public ShaderBase
 {
 public:
     ComputeShader(const std::filesystem::path computePath) 
+    : ComputeShader(std::vector<std::filesystem::path>{ computePath })
+    { }
+
+    ComputeShader(const std::vector<std::filesystem::path>& paths)
     {
-        GLuint compute = CompileStage(GL_COMPUTE_SHADER, ReadShaderFile(computePath), "COMPUTE");
+        std::vector<std::string> names      { "prefix" };
+        std::vector<std::string> sources    { "#version 460 core\n"};
+
+        for (const auto& path : paths)
+        {
+            names.push_back(path.filename().string());
+            sources.push_back(ReadShaderFile(path));
+        }
+
+        GLuint compute = CompileStage(GL_COMPUTE_SHADER, sources, names, "COMPUTE");
 
         ID = glCreateProgram();
         glAttachShader(ID, compute);
         glLinkProgram(ID);
         glDeleteShader(compute);
         
-        CheckCompileErrors(ID, "PROGRAM");
+        CheckCompileErrors(ID, "PROGRAM", names);
 
         GLint size[3];
         glGetProgramiv(ID, GL_COMPUTE_WORK_GROUP_SIZE, size);

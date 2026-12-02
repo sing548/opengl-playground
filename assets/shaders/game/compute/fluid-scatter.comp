@@ -1,4 +1,3 @@
-#version 460 core
 layout(local_size_x = 256) in;
 
 layout(std430, binding = 0)  readonly    buffer Positions            { vec4 positions[]; };
@@ -21,7 +20,7 @@ void main()
     if (i >= count) return;
 
     uint hash = hashes[i];
-    uint key = hash % tableSize;
+    uint key = KeyOf(hash, tableSize);
     
     uint dst = atomicAdd(cursor[key], 1u);
 

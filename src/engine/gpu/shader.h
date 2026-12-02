@@ -42,7 +42,7 @@ public:
 		glDeleteShader(vertex);
 		glDeleteShader(fragment);
 
-		CheckCompileErrors(ID, "PROGRAM");
+		CheckCompileErrors(ID, "PROGRAM",  { vertexPath.string(), fragmentPath.string() });
 	}
 };
 

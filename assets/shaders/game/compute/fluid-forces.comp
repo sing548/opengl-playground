@@ -1,4 +1,3 @@
-#version 460 core
 layout(local_size_x = 256) in;
 
 layout(std430, binding = 1) readonly buffer Velocities   { vec4 velocities[]; };
@@ -21,7 +20,6 @@ uniform float sqrSmoothingRadius;
 uniform float viscoscityStrength;
 uniform float nearPressureMultiplier;
 
-uint HashCell(ivec3 c);
 float SmoothingDer(float distance);
 float SmoothingDerNear(float distance);
 float ViscocitySmoothing(float distance);
@@ -33,7 +31,7 @@ void main()
     if (i >= count) return;
 
     vec3 position = predictions[i].xyz;
-    ivec3 cell = ivec3(floor(position * inversCellSize));
+    ivec3 cell = CellOf(position.xyz, inversCellSize);
 
     vec3 acc = vec3(0.0);
     
@@ -45,7 +43,7 @@ void main()
     for (int dz = -1; dz <= 1; ++dz)
     {
         uint cellHash = HashCell(cell + ivec3(dx, dy, dz));
-        uint key = cellHash % tableSize;
+        uint key = KeyOf(cellHash, tableSize);
 
         uint end = starts[key + 1u];
         
@@ -112,9 +110,4 @@ float ViscocitySmoothing(float distance)
 
     float t = sqrSmoothingRadius - distance * distance;
     return t * t * t * viscScale;
-}
-
-uint HashCell(ivec3 cell)
-{
-    return uint(cell.x) * 28579u + uint(cell.y) * 58229u + uint(cell.z) * 82759u;
 }

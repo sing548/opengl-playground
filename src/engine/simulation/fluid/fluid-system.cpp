@@ -11,14 +11,21 @@
 #include "../../metrics/debug-stats.h"
 #include "../../systems/system-structs.h"
 
+namespace {
+    std::filesystem::path ComputePath(const char* name)
+    {
+        return std::filesystem::path(FileHelper::GetShaderDir()) / "game" / "compute" / name;
+    }
+}
+
 FluidSystem::FluidSystem() :
-    predictionShader_(std::filesystem::path(FileHelper::GetShaderDir()) / "game" / "compute" / "fluid-prediction.comp"),
-    countShader_(std::filesystem::path(FileHelper::GetShaderDir()) / "game" / "compute" / "fluid-count.comp"),
-    scanShader_(std::filesystem::path(FileHelper::GetShaderDir()) / "game" / "compute" / "fluid-scan.comp"),
-    scatterShader_(std::filesystem::path(FileHelper::GetShaderDir()) / "game" / "compute" / "fluid-scatter.comp"),
-    densityShader_(std::filesystem::path(FileHelper::GetShaderDir()) / "game" / "compute" / "fluid-densities.comp"),
-    forcesShader_(std::filesystem::path(FileHelper::GetShaderDir()) / "game" / "compute" / "fluid-forces.comp"),
-    integrationShader_(std::filesystem::path(FileHelper::GetShaderDir()) / "game" / "compute" / "fluid-integration.comp")
+    predictionShader_(ComputePath("fluid-prediction.comp")),
+    countShader_(std::vector<std::filesystem::path> { ComputePath("fluid-common.glsl"), ComputePath("fluid-count.comp") }),
+    scanShader_(ComputePath("fluid-scan.comp")),
+    scatterShader_(std::vector<std::filesystem::path> { ComputePath("fluid-common.glsl"), ComputePath("fluid-scatter.comp") }),
+    densityShader_(std::vector<std::filesystem::path> { ComputePath("fluid-common.glsl"), ComputePath("fluid-densities.comp") }),
+    forcesShader_(std::vector<std::filesystem::path> { ComputePath("fluid-common.glsl"), ComputePath("fluid-forces.comp") }),
+    integrationShader_(ComputePath("fluid-integration.comp"))
 {
     fluid_ = std::make_unique<FluidData>(25, 0.5f, 1.0f);
 

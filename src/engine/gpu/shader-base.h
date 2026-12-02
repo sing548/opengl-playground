@@ -3,6 +3,8 @@
 #include <glad/glad.h>
 
 #include <string>
+#include <vector>
+#include <cassert>
 #include <fstream>
 #include <sstream>
 #include <iostream>
@@ -22,7 +24,7 @@ protected:
 	ShaderBase(const ShaderBase& other) = delete;
 	ShaderBase& operator=(const ShaderBase&) = delete;
 
-    void CheckCompileErrors(GLuint shader, std::string type)
+    void CheckCompileErrors(GLuint shader, std::string type, const std::vector<std::string>& filenames)
 	{
 		GLint success;
 		GLchar infoLog[1024];
@@ -34,7 +36,12 @@ protected:
 			if (!success)
 			{
 				glGetShaderInfoLog(shader, 1024, NULL, infoLog);
-				std::cout << "ERROR:SHADER_COMPILATION_ERROR of type: " << type << "\n" << infoLog << "\n -- ------------------- -- " << std::endl;
+				std::cout << "ERROR:SHADER_COMPILATION_ERROR of type: " << type << "\n";
+				
+				for (size_t i = 0; i < filenames.size(); ++i)
+					std::cout << " source " << i << " = " << filenames[i] << "\n";
+
+				std::cout << infoLog << "\n-- ------------------- -- " << std::endl;
 				throw std::runtime_error("ERROR_:SHADER_COMPILATION_ERROR");
 			}
 		}
@@ -45,7 +52,12 @@ protected:
 			if (!success)
 			{
 				glGetProgramInfoLog(shader, 1024, NULL, infoLog);
-				std::cout << "ERROR::PROGRAM_LINKING_ERROR of type: " << type << "\n" << infoLog << "\n -- ----------------------- -- " << std::endl;
+				std::cout << "ERROR::PROGRAM_LINKING_ERROR of type: " << type << "\n";
+
+				for (size_t i = 0; i < filenames.size(); ++i)
+					std::cout << " source " << i << " = " << filenames[i] << "\n";
+
+				std::cout << infoLog << "\n-- ------------------- -- " << std::endl;
 				throw std::runtime_error("ERROR_:SHADER_COMPILATION_ERROR");
 			}
         }
@@ -78,6 +90,9 @@ protected:
             throw std::runtime_error("Shader file read failed");
         }
 
+		if (code.empty() || code.back() != '\n')
+			code += '\n';
+
         return code;
     }
 
@@ -99,14 +114,40 @@ protected:
 
 	GLuint CompileStage(GLenum type, const std::string& code, const char* label)
 	{
-		const char* src = code.c_str();
+		return CompileStage(type, { code }, { label }, label);
+	}
+
+	GLuint CompileStage(GLenum type, const std::vector<std::string>& sources, const std::vector<std::string>& filenames, const char* label)
+	{
+		assert(sources.size() == filenames.size());
+
+		std::vector<std::string> updated;
+		updated.reserve(sources.size());
+
+		for (size_t i = 0; i < sources.size(); ++i)
+		{
+			assert(!sources[i].empty() && sources[i].back() == '\n');
+
+			if (i == 0)
+				updated.push_back(sources[i]);
+			else
+				updated.push_back(("#line 1 " + std::to_string(i) + "\n" + sources[i]).c_str());
+		}
+
+		std::vector<const char*> src;
+		src.reserve(sources.size());
+
+		for (const auto& code : updated)
+		{
+			src.push_back(code.c_str());
+		}
 
 		GLuint stage = glCreateShader(type);
-		glShaderSource(stage, 1, &src, nullptr);
+		glShaderSource(stage, static_cast<GLsizei>(src.size()), src.data(), nullptr);
 		glCompileShader(stage);
 
 		try {
-			CheckCompileErrors(stage, label);
+			CheckCompileErrors(stage, label, filenames);
 		}
 		catch (std::exception& e)
 		{
